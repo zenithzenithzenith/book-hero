@@ -1,7 +1,7 @@
 # Third-party notices
 
 The MIT license in `LICENSE` covers the source written for this project:
-`Book Hero.html` — layout, animation timing, interaction logic and styling.
+`index.html` — layout, animation timing, interaction logic and styling.
 
 There is no third-party JavaScript in this project.
 

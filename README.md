@@ -10,13 +10,13 @@ file plus local assets.
 
 ## Run
 
-Double-click `Book Hero.html`, or serve the folder with any static server.
+Double-click `index.html`, or serve the folder with any static server.
 
 ## Structure
 
 | Path | Contents |
 | --- | --- |
-| `Book Hero.html` | markup, CSS, the book-building and marquee logic |
+| `index.html` | markup, CSS, the book-building and marquee logic |
 | `book-assets/img/` | the nine cover placeholders |
 | `book-assets/fonts/` | Instrument Serif + OFL license text |
 
