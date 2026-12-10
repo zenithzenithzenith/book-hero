@@ -10,6 +10,10 @@ oversized serif wordmark. Category pills and a nav sit on top.
 No framework, no build step, no network requests: the whole thing is one HTML
 file plus local assets.
 
+Foliom is a fictional bookshop. All 24 titles and author names are invented for
+this demo, and the nine covers were generated for it — none of them belongs to a
+real book.
+
 ## Run
 
 Double-click `index.html`, or serve the folder with any static server.
