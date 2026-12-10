@@ -1,5 +1,7 @@
 # Foliom — book marquee
 
+**Live demo:** https://zenithzenithzenith.github.io/book-hero/
+
 A single-page bookshop teaser. Nine covers are extruded into 3D books — each
 built from stacked CSS page layers between a back and front cover, with a skewed
 hinge — and then arranged along a looping marquee that slides behind an
