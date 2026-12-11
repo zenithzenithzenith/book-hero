@@ -2,16 +2,15 @@
 
 **Live demo:** https://zenithzenithzenith.github.io/book-hero/
 
-A single-page bookshop teaser. Nine covers are extruded into 3D books — each
-built from stacked CSS page layers between a back and front cover, with a skewed
-hinge — and then arranged along a looping marquee that slides behind an
-oversized serif wordmark. Category pills and a nav sit on top.
+A single-page bookshop teaser. Twenty-four illustrated books run across a
+looping marquee in front of an oversized serif wordmark. Category pills and a
+nav sit on top.
 
 No framework, no build step, no network requests: the whole thing is one HTML
 file plus local assets.
 
 Foliom is a fictional bookshop. All 24 titles and author names are invented for
-this demo, and the nine covers were generated for it — none of them belongs to a
+this demo, and the covers were created for it — none of them belongs to a
 real book.
 
 ## Run
@@ -23,15 +22,16 @@ Double-click `index.html`, or serve the folder with any static server.
 | Path | Contents |
 | --- | --- |
 | `index.html` | markup, CSS, the book-building and marquee logic |
-| `book-assets/img/` | the nine cover placeholders |
+| `book-assets/img/` | the 24 illustrated covers |
 | `book-assets/fonts/` | Instrument Serif + OFL license text |
 
 ## How the books are built
 
-Each book is a `<div>` with `pageCount + 1` page layers spaced by `PAGE_STEP`
-and offset by `PAGE_INSET`, plus a hinge rotated `30deg` so the pages read as
-thickness rather than as a flat card. The track duplicates the book list once
-and translates by 50% so the loop has no seam.
+The front and back covers are skewed by 30 degrees. Two CSS surfaces show the
+top and fore-edge of the paper block, and the page count determines its
+thickness. The track repeats the book list across the viewport and moves one
+full list per 108-second cycle. Hovering pauses the track and lifts the book
+within its shelf depth. The track resumes as soon as the book starts to return.
 
 ## Fonts
 

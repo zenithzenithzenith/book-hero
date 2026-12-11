@@ -24,8 +24,16 @@
     }
 
     :root {
+      --book-width: 200px;
+      --book-height: 286px;
       --book-overlap: 115px;
-      --hover-push: 60px;
+      --page-step: 1.1px;
+      --page-inset: 4px;
+      --hover-lift: -54px;
+      --pickup-duration: 370ms;
+      --return-duration: 360ms;
+      --pickup-ease: cubic-bezier(.31, .19, .72, .57);
+      --return-ease: cubic-bezier(.20, .44, .51, .96);
     }
 
     /* ---- Hero ---- */
@@ -75,8 +83,7 @@
       color: rgba(245, 241, 234, 0.75);
       font-size: 14px;
       letter-spacing: 0.03em;
-      background: rgba(255, 255, 255, 0.04);
-      backdrop-filter: blur(8px);
+      background: rgba(15, 15, 15, 0.79);
       transition: all 300ms ease;
       text-decoration: none;
       cursor: pointer;
@@ -85,7 +92,7 @@
     .hero-category-pill:hover {
       color: #f5f1ea;
       border-color: rgba(245, 241, 234, 0.5);
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(32, 32, 32, 0.86);
     }
 
     /* ---- Navbar ---- */
@@ -186,105 +193,153 @@
       transform: translate(-50%, -50%) rotate(var(--marquee-tilt, -7deg));
       width: 140vw;
       height: calc(286px + 40vw);
-      overflow: visible;
+      overflow: hidden;
       z-index: 10;
     }
 
-    .marquee-fade {
-      position: absolute;
-      inset: 0;
-      overflow: hidden;
-      mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%);
-      -webkit-mask-image: linear-gradient(90deg, transparent 0%, black 10%, black 90%, transparent 100%);
-    }
-
     .marquee-track {
+      --shelf-length: calc(var(--title-count) * (var(--book-width) - var(--book-overlap)));
       position: absolute;
       top: 50%;
       left: 0;
-      transform: translateY(-50%);
+      transform: translate(calc(-1 * var(--shelf-length)), -50%);
       display: flex;
       align-items: center;
       width: max-content;
       padding: 60px 0;
-      animation: marquee-scroll 60s linear infinite;
-      will-change: transform;
+      animation: marquee-scroll 108s linear infinite;
     }
 
-    .marquee-mask:has(.book:hover) .marquee-track {
+    .marquee-track.is-paused {
       animation-play-state: paused;
     }
 
     @keyframes marquee-scroll {
-      from { transform: translate(0, -50%); }
-      to   { transform: translate(-50%, -50%); }
+      from { transform: translate(calc(-1 * var(--shelf-length)), -50%); }
+      to   { transform: translate(calc(-2 * var(--shelf-length)), -50%); }
     }
 
     /* ---- Book wrapper ---- */
     .book-wrap {
+      --book-slant: calc(var(--book-width) * .57735);
       position: relative;
-      width: 200px;
-      height: 286px;
+      width: var(--book-width);
+      height: var(--book-height);
       flex-shrink: 0;
       margin-right: calc(-1 * var(--book-overlap));
-      transition:
-        margin 500ms cubic-bezier(0.2, 0.7, 0.2, 1),
-        transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      pointer-events: none;
     }
-    .book-wrap:last-child { margin-right: 0; }
 
-    .book-wrap:has(+ .book-wrap .book:hover) {
-      margin-right: calc(-1 * var(--book-overlap) + var(--hover-push));
-    }
-    .book-wrap:has(.book:hover) {
-      margin-left: var(--hover-push);
-      z-index: 9999 !important;
+    @media (prefers-reduced-motion: reduce) {
+      :root {
+        --pickup-duration: 0s;
+        --return-duration: 0s;
+      }
+      .marquee-track { animation: none; }
     }
 
     /* ---- Book ---- */
     .book {
-      position: relative;
-      height: 286px;
-      cursor: pointer;
-      transform: rotate(7deg);
-      transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: var(--book-width);
+      height: var(--book-height);
+      /* Keep the shelf depth as the book lifts. */
+      z-index: var(--book-order);
+      transform: rotate(7deg) translateY(0) scale(1);
+      /* Prepare the composited surface before the pointer reaches the book. */
       will-change: transform;
+      transition: transform var(--return-duration) var(--return-ease);
     }
-    .book:hover {
-      transform: rotate(7deg) translateY(-28px) scale(1.06);
-      z-index: 100;
+    .book-wrap.is-active > .book {
+      transform: rotate(7deg) translateY(var(--hover-lift)) scale(1.07);
+      transition: transform var(--pickup-duration) var(--pickup-ease);
+    }
+
+    /* The parked outline stays put while the visible book moves. */
+    .book-hit-area {
+      position: absolute;
+      inset: 0;
+      transform: rotate(7deg);
+      z-index: calc(var(--shelf-size) + var(--book-order));
+    }
+    .book-hit-area::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: calc(var(--book-width) + var(--book-depth));
+      height: calc(var(--book-height) + var(--book-slant));
+      clip-path: polygon(
+        0 0, var(--book-depth) 0, 100% var(--book-slant),
+        100% 100%, var(--book-width) 100%, 0 var(--book-height)
+      );
+    }
+    .book-hit-area::before,
+    .book-wrap.is-active > .book :is(.book-layer, .book-hinge),
+    .book-wrap.is-active > .book .book-pages::before,
+    .book-wrap.is-active > .book .book-pages::after {
+      pointer-events: auto;
+      cursor: pointer;
     }
 
     .book-layer {
       position: absolute;
       top: 0;
       left: 0;
-      width: 200px;
-      height: 286px;
+      width: var(--book-width);
+      height: var(--book-height);
       border-radius: 2px;
       transform-origin: 0 0;
     }
 
     .book-back-cover {
+      background-image: linear-gradient(#0005, #0005), var(--cover-color);
+      transform: translateX(var(--book-depth)) skewY(30deg);
       box-shadow:
         inset 0 0 0 1px rgba(0, 0, 0, 0.6),
         inset 2px 0 6px rgba(0, 0, 0, 0.5),
         inset -2px 0 6px rgba(0, 0, 0, 0.5);
       z-index: 1;
-      filter: brightness(0.7);
     }
 
-    .book-page {
-      background: linear-gradient(90deg,
-        #8a7649 0%, #c9b88a 6%, #f3e7c9 22%, #fbf3dc 50%,
-        #f3e7c9 78%, #c9b88a 94%, #8a7649 100%);
-      box-shadow:
-        inset 0 1px 0 rgba(255, 255, 255, 0.4),
-        inset 0 -1px 0 rgba(120, 90, 40, 0.25);
+    /* Draw the visible paper faces once, with the page grain in their backgrounds. */
+    .book-pages {
+      --paper-depth: calc(var(--book-depth) - 2 * var(--page-step));
+      position: absolute;
+      top: var(--page-inset);
+      left: var(--page-step);
+      width: calc(var(--book-width) + var(--paper-depth));
+      height: calc(var(--book-height) + var(--book-slant) - 2 * var(--page-inset));
+      z-index: 2;
+    }
+    .book-pages::before,
+    .book-pages::after {
+      content: "";
+      position: absolute;
+    }
+    .book-pages::before {
+      inset: 0 0 auto;
+      height: calc(var(--book-slant) + 1px);
+      clip-path: polygon(
+        0 0, var(--paper-depth) 0, 100% 100%, var(--book-width) 100%
+      );
+      background:
+        repeating-linear-gradient(120deg, #5c461306 0 1px, transparent 1px 3px),
+        linear-gradient(135deg, #c8b994, #f6edcf 58%, #e0d0a8);
+    }
+    .book-pages::after {
+      top: var(--book-slant);
+      right: 0;
+      bottom: 0;
+      width: calc(var(--paper-depth) + var(--page-step));
+      background:
+        repeating-linear-gradient(90deg, #3d2c1024 0 1px, transparent 1px 2px),
+        linear-gradient(90deg, #ab9970, #918057);
     }
 
     .book-front-cover {
-      z-index: 1000;
+      z-index: 3;
+      transform: skewY(30deg);
       background-size: cover;
       background-position: center;
       background-repeat: no-repeat;
@@ -293,7 +348,7 @@
         inset 0 0 0 1px rgba(255, 255, 255, 0.06),
         inset 8px 0 18px -8px rgba(0, 0, 0, 0.5),
         inset -3px 0 8px -4px rgba(255, 255, 255, 0.08),
-        8px 16px 30px rgba(0, 0, 0, 0.6);
+        3px 4px 8px rgba(0, 0, 0, 0.45);
     }
     .book-front-cover::before {
       content: "";
@@ -310,21 +365,24 @@
       position: absolute;
       top: 0;
       left: 0;
+      width: var(--book-depth);
       height: 5px;
+      background-image: linear-gradient(#0006, #0006), var(--cover-color);
       box-shadow:
         inset 0 1px 0 rgba(255, 255, 255, 0.08),
         inset 0 -1px 0 rgba(0, 0, 0, 0.6),
         0 1px 2px rgba(0, 0, 0, 0.4);
       border-radius: 1px;
       z-index: 0;
-      filter: brightness(0.6);
     }
 
     /* ---- Responsive ---- */
     @media (max-width: 768px) {
       :root {
+        --book-width: 140px;
+        --book-height: 200px;
         --book-overlap: 90px;
-        --hover-push: 30px;
+        --hover-lift: -40px;
       }
       .navbar { padding: 20px 24px; }
       .nav-links, .nav-right { display: none; }
@@ -336,15 +394,14 @@
       .hero-categories { bottom: 30px; gap: 8px; padding: 0 16px; }
       .hero-category-pill { padding: 6px 16px; font-size: 12px; }
       .marquee-mask { top: 58%; height: calc(200px + 30vw); }
-      .book-wrap { width: 140px; height: 200px; }
-      .book { height: 200px; }
-      .book-layer { width: 140px; height: 200px; }
     }
 
     @media (max-width: 480px) {
       :root {
+        --book-width: 110px;
+        --book-height: 157px;
         --book-overlap: 70px;
-        --hover-push: 20px;
+        --hover-lift: -32px;
       }
       .hero-title {
         top: 80px;
@@ -353,21 +410,19 @@
       .hero-categories { bottom: 20px; gap: 6px; padding: 0 12px; }
       .hero-category-pill { padding: 5px 12px; font-size: 11px; }
       .marquee-mask { top: 55%; }
-      .book-wrap { width: 110px; height: 157px; }
-      .book { height: 157px; }
-      .book-layer { width: 110px; height: 157px; }
     }
 
     @media (max-width: 360px) {
+      :root {
+        --book-width: 90px;
+        --book-height: 128px;
+      }
       .hero-title {
         top: 72px;
         font-size: clamp(40px, 14vw, 100px);
       }
       .hero-categories { bottom: 16px; gap: 5px; padding: 0 10px; }
       .hero-category-pill { padding: 4px 10px; font-size: 10px; }
-      .book-wrap { width: 90px; height: 128px; }
-      .book { height: 128px; }
-      .book-layer { width: 90px; height: 128px; }
     }
   </style>
 </head>
@@ -411,26 +466,22 @@
   </section>
 
   <script>
-    const PAGE_STEP = 1.1;
-    const PAGE_INSET = 8;
-    const SKEW = '30deg';
-
     const BOOKS = [
-      { title: 'Shadows of\nthe Archive', cover: 'linear-gradient(150deg, #2a1a0e 0%, #3d2517 100%)', pageCount: 22 },
-      { title: 'The Temple\nof Lost Suns', cover: 'linear-gradient(150deg, #c46828 0%, #8a4520 100%)', pageCount: 18 },
-      { title: 'Serpent\n& Thorn', cover: 'linear-gradient(150deg, #1a0a10 0%, #2e1018 100%)', pageCount: 26 },
-      { title: 'The Last\nMessage', cover: 'linear-gradient(150deg, #161618 0%, #2a2a2e 100%)', pageCount: 14 },
-      { title: 'All the Light\nWe Borrow', cover: 'linear-gradient(150deg, #6a7a50 0%, #4a5a38 100%)', pageCount: 20 },
-      { title: 'The Roommate\nRisk', cover: 'linear-gradient(150deg, #e8645a 0%, #c44a40 100%)', pageCount: 28 },
-      { title: 'Ashes of\nAeloria', cover: 'linear-gradient(150deg, #1a1a22 0%, #2a2a30 100%)', pageCount: 16 },
-      { title: 'Own the\nHours', cover: 'linear-gradient(150deg, #e85a10 0%, #c84a08 100%)', pageCount: 24 },
-      { title: 'The Quiet\nWitness', cover: 'linear-gradient(150deg, #1a1e24 0%, #2a3038 100%)', pageCount: 30 },
-      { title: 'The Light\nWe Leave', cover: 'linear-gradient(150deg, #0e1a30 0%, #1a2a48 100%)', pageCount: 19 },
-      { title: 'The Bright\nBeyond', cover: 'linear-gradient(150deg, #0c1428 0%, #1a2040 100%)', pageCount: 22 },
-      { title: 'The Spaces\nBetween', cover: 'linear-gradient(150deg, #c8b8a0 0%, #a89878 100%)', pageCount: 15 },
-      { title: 'Sunshine and\nSecond Chances', cover: 'linear-gradient(150deg, #f5e6b8 0%, #e8c870 100%)', pageCount: 20 },
-      { title: 'The Stories\nWe Keep', cover: 'linear-gradient(150deg, #b8a0d0 0%, #9480b8 100%)', pageCount: 18 },
-      { title: 'The Right Swing\nWrong Timing', cover: 'linear-gradient(150deg, #f0b8c8 0%, #e8a0b0 100%)', pageCount: 16 },
+      { title: 'Shadows of\nthe Archive', cover: 'linear-gradient(150deg, #2a1a0e 0%, #3d2517 100%)', coverImage: './book-assets/img/cover01.webp', pageCount: 22 },
+      { title: 'The Temple\nof Lost Suns', cover: 'linear-gradient(150deg, #c46828 0%, #8a4520 100%)', coverImage: './book-assets/img/cover02.webp', pageCount: 18 },
+      { title: 'Serpent\n& Thorn', cover: 'linear-gradient(150deg, #1a0a10 0%, #2e1018 100%)', coverImage: './book-assets/img/cover03.webp', pageCount: 26 },
+      { title: 'The Last\nMessage', cover: 'linear-gradient(150deg, #161618 0%, #2a2a2e 100%)', coverImage: './book-assets/img/cover04.webp', pageCount: 14 },
+      { title: 'All the Light\nWe Borrow', cover: 'linear-gradient(150deg, #6a7a50 0%, #4a5a38 100%)', coverImage: './book-assets/img/cover05.webp', pageCount: 20 },
+      { title: 'The Roommate\nRisk', cover: 'linear-gradient(150deg, #e8645a 0%, #c44a40 100%)', coverImage: './book-assets/img/cover06.webp', pageCount: 28 },
+      { title: 'Ashes of\nAeloria', cover: 'linear-gradient(150deg, #1a1a22 0%, #2a2a30 100%)', coverImage: './book-assets/img/cover07.webp', pageCount: 16 },
+      { title: 'Own the\nHours', cover: 'linear-gradient(150deg, #e85a10 0%, #c84a08 100%)', coverImage: './book-assets/img/cover08.webp', pageCount: 24 },
+      { title: 'The Quiet\nWitness', cover: 'linear-gradient(150deg, #1a1e24 0%, #2a3038 100%)', coverImage: './book-assets/img/cover09.webp', pageCount: 30 },
+      { title: 'The Light\nWe Leave', cover: 'linear-gradient(150deg, #0e1a30 0%, #1a2a48 100%)', coverImage: './book-assets/img/cover10.webp', pageCount: 19 },
+      { title: 'The Bright\nBeyond', cover: 'linear-gradient(150deg, #0c1428 0%, #1a2040 100%)', coverImage: './book-assets/img/cover11.webp', pageCount: 22 },
+      { title: 'The Spaces\nBetween', cover: 'linear-gradient(150deg, #c8b8a0 0%, #a89878 100%)', coverImage: './book-assets/img/cover12.webp', pageCount: 15 },
+      { title: 'Sunshine and\nSecond Chances', cover: 'linear-gradient(150deg, #f5e6b8 0%, #e8c870 100%)', coverImage: './book-assets/img/cover13.webp', pageCount: 20 },
+      { title: 'The Stories\nWe Keep', cover: 'linear-gradient(150deg, #b8a0d0 0%, #9480b8 100%)', coverImage: './book-assets/img/cover14.webp', pageCount: 18 },
+      { title: 'The Right Swing\nWrong Timing', cover: 'linear-gradient(150deg, #f0b8c8 0%, #e8a0b0 100%)', coverImage: './book-assets/img/cover15.webp', pageCount: 16 },
       { title: 'The Archive\nProtocol', cover: 'linear-gradient(150deg, #2a3040 0%, #1a2030 100%)', coverImage: './book-assets/img/cover16.webp', pageCount: 20 },
       { title: 'The Long\nProof', cover: 'linear-gradient(150deg, #3a2a18 0%, #2a1a10 100%)', coverImage: './book-assets/img/cover17.webp', pageCount: 24 },
       { title: 'Northwater', cover: 'linear-gradient(150deg, #1a2838 0%, #0e1828 100%)', coverImage: './book-assets/img/cover18.webp', pageCount: 18 },
@@ -443,75 +494,89 @@
     ];
 
     function createBook(book) {
-      const depth = PAGE_STEP * (book.pageCount + 1);
       const bookEl = document.createElement('div');
       bookEl.className = 'book';
-      bookEl.style.width = `${200 + depth + 1.1}px`;
+      bookEl.style.setProperty('--cover-color', book.cover);
 
-      // Hinge
       const hinge = document.createElement('div');
       hinge.className = 'book-hinge';
-      hinge.style.width = `${depth + 1}px`;
-      hinge.style.background = book.cover;
-      bookEl.appendChild(hinge);
 
-      // Back cover
       const back = document.createElement('div');
       back.className = 'book-layer book-back-cover';
-      back.style.background = book.cover;
-      back.style.transform = `translateX(${depth}px) skewY(${SKEW})`;
-      bookEl.appendChild(back);
 
-      // Pages
-      for (let i = 1; i <= book.pageCount; i++) {
-        const t = i / book.pageCount;
-        const page = document.createElement('div');
-        page.className = 'book-layer book-page';
-        page.style.transform = `translateX(${PAGE_STEP * i}px) skewY(${SKEW})`;
-        page.style.zIndex = 2 + (book.pageCount - i);
-        page.style.filter = `brightness(${(1 - t * 0.06).toFixed(3)})`;
-        page.style.top = `${PAGE_INSET / 2}px`;
-        page.style.height = `calc(100% - ${PAGE_INSET}px)`;
-        bookEl.appendChild(page);
-      }
+      const pages = document.createElement('div');
+      pages.className = 'book-pages';
 
-      // Front cover
       const front = document.createElement('div');
       front.className = 'book-layer book-front-cover';
-      front.style.transform = `skewY(${SKEW})`;
-      if (book.coverImage) {
-        front.style.backgroundImage = `url(${book.coverImage})`;
-        front.style.backgroundSize = 'cover';
-        front.style.backgroundPosition = 'center';
-      } else {
-        front.style.background = book.cover;
-      }
-      bookEl.appendChild(front);
+      front.style.backgroundImage = `url("${book.coverImage}"), var(--cover-color)`;
 
+      bookEl.append(hinge, back, pages, front);
       return bookEl;
     }
 
     function buildMarquee() {
       const marquee = document.getElementById('marquee');
-      const fade = document.createElement('div');
-      fade.className = 'marquee-fade';
-
       const track = document.createElement('div');
       track.className = 'marquee-track';
+      track.style.setProperty('--title-count', BOOKS.length);
+      marquee.appendChild(track);
 
-      const allBooks = [...BOOKS, ...BOOKS];
-      const total = allBooks.length;
+      function fillTrack() {
+        const styles = getComputedStyle(track);
+        const pageStep = parseFloat(styles.getPropertyValue('--page-step'));
+        const pitch = parseFloat(styles.getPropertyValue('--book-width'))
+          - parseFloat(styles.getPropertyValue('--book-overlap'));
+        const repeatWidth = BOOKS.length * pitch;
+        // Give the visible books a consistent overlap on both sides of the loop seam.
+        const copyCount = 2 + Math.ceil(marquee.clientWidth / repeatWidth);
+        let order = track.childElementCount;
+        if (order >= BOOKS.length * copyCount) return;
+        const booksToAdd = document.createDocumentFragment();
 
-      allBooks.forEach((book, i) => {
-        const wrap = document.createElement('div');
-        wrap.className = 'book-wrap';
-        wrap.style.zIndex = total - i;
-        wrap.appendChild(createBook(book));
-        track.appendChild(wrap);
+        while (order < BOOKS.length * copyCount) {
+          const book = BOOKS[order % BOOKS.length];
+          const depth = pageStep * (book.pageCount + 1);
+          const wrap = document.createElement('div');
+          const hitArea = document.createElement('div');
+          wrap.className = 'book-wrap';
+          hitArea.className = 'book-hit-area';
+          wrap.style.setProperty('--book-order', -order);
+          wrap.style.setProperty('--book-depth', `${depth}px`);
+          wrap.append(createBook(book), hitArea);
+          booksToAdd.appendChild(wrap);
+          order++;
+        }
+
+        track.appendChild(booksToAdd);
+        track.style.setProperty('--shelf-size', order);
+      }
+
+      fillTrack();
+      new ResizeObserver(fillTrack).observe(marquee);
+      enableBookHover(marquee, track);
+    }
+
+    function enableBookHover(marquee, track) {
+      let activeBook = null;
+
+      function setActiveBook(next) {
+        if (next === activeBook) return;
+        activeBook?.classList.remove('is-active');
+        activeBook = next;
+        activeBook?.classList.add('is-active');
+        track.classList.toggle('is-paused', Boolean(activeBook));
+      }
+
+      marquee.addEventListener('pointermove', event => {
+        if (event.pointerType === 'touch') return;
+        setActiveBook(event.target.closest('.book-wrap'));
       });
 
-      fade.appendChild(track);
-      marquee.appendChild(fade);
+      const clearHover = () => setActiveBook(null);
+      marquee.addEventListener('pointerleave', clearHover);
+      marquee.addEventListener('pointercancel', clearHover);
+      window.addEventListener('blur', clearHover);
     }
 
     buildMarquee();
